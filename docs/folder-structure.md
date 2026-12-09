@@ -7,7 +7,7 @@ retention-radar/
 ├── README.md, LICENSE, CHANGELOG.md, CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md, Makefile
 ├── pyproject.toml, requirements.txt, requirements.lock, runtime.txt, packages.txt
 ├── .env.example, .editorconfig, .pre-commit-config.yaml, .streamlit/config.toml
-├── .github/          # ci.yml, dependabot.yml, issue and pull-request templates
+├── .github/          # issue and pull-request templates
 ├── configs/
 │   ├── schemas/user_record.schema.json   # the 24-field T-7 record
 │   ├── action_log.schema.json

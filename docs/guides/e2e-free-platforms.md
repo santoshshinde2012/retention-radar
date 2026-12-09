@@ -1,6 +1,6 @@
 # Running everything on free platforms
 
-The whole pipeline runs on a laptop, GitHub Actions and a free Streamlit host. No paid
+The whole pipeline runs on a laptop and a free Streamlit host. No paid
 service or credit card is needed. Related: [getting-started.md](../getting-started.md) ·
 [architecture.md](../architecture.md).
 
@@ -36,7 +36,7 @@ streamlit run app/streamlit_app.py
 Python 3.12 or newer. With an older Python, pip resolves an older XGBoost and the
 published numbers no longer reproduce.
 
-Smoke run with the CI settings, leaving `models/` alone:
+Smoke run with small settings, leaving `models/` alone:
 
 ```bash
 RETENTION_RADAR_ARTIFACT_DIR=artifacts/smoke N_USERS=800 N_OPTUNA_TRIALS=5 \
@@ -47,15 +47,13 @@ After a full run you should have `models/*.joblib`, `models/metrics.json`,
 `artifacts/*.png`, `artifacts/santosh_decision_packet.json` and
 `artifacts/arjun_decision_packet.json`.
 
-## 2. GitHub Actions
+## 2. Checks on your own machine
 
-Workflow: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Two jobs run on
-every push and pull request to `main` (ubuntu-latest, Python 3.12).
-
-`test`:
+There is no hosted CI and GitHub Actions is turned off for this repo. Run the checks yourself
+(Python 3.12). The first group is the quick check; `make e2e-local` is the full one.
 
 1. Install requirements, the package and ruff.
-2. Copy the committed bundle to `.ci_seed42_fixtures/`.
+2. Copy the committed bundle to `.ci_seed42_fixtures/` (optional; point `RETENTION_RADAR_CANARY_DIR` at it).
 3. `pytest tests/test_seed42_canary.py tests/test_artifact_dir_isolation.py` on the
    committed bundle (Santosh and Arjun must score as published).
 4. `ruff check src/ tests/ app/`.
@@ -63,13 +61,11 @@ every push and pull request to `main` (ubuntu-latest, Python 3.12).
 6. `pytest -q`.
 7. `python -m retention_radar.cli.drift_check --strict --z-threshold 3.0` on the smoke run.
 
-`e2e-local` clones local-data-lakehouse and runs `make e2e-local`: exact reproduction of
-`models/metrics.json`, full pytest, the use-case pack, live API and Streamlit, the
-lakehouse run, and a check that committed files were not modified. The lakehouse step
-needs the lakehouse repo's v2 export.
+`make e2e-local` runs the exact reproduction of `models/metrics.json`, full pytest, the
+use-case pack, live API and Streamlit, the lakehouse run, and a check that committed files
+were not modified. The lakehouse step needs the lakehouse repo's v2 export.
 
-CI metrics from the smoke run are not the published numbers. Nothing is uploaded as an
-artifact; the job log is the record. On a fork, enable Actions under Settings → Actions.
+Metrics from the smoke run are not the published numbers.
 
 ## 3. Streamlit Community Cloud
 
@@ -116,7 +112,7 @@ python_version: 3.12
 
 Builds gold from events, syncs it into `data/external/` and runs the pipeline with
 `CHURN_DATA_SOURCE=lakehouse` under `artifacts/lakehouse_run/`. Requires the lakehouse
-repo's v2 export. CI's `test` job never needs it. Details:
+repo's v2 export. The smoke run never needs it. Details:
 [data-foundation-lakehouse.md](../data/data-foundation-lakehouse.md).
 
 ## Not required

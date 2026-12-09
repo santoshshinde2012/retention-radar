@@ -14,7 +14,7 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-`requirements.lock` is a snapshot for reference; CI installs from `requirements.txt`.
+`requirements.lock` is a snapshot for reference; install from `requirements.txt`.
 
 ## Run the pipeline
 
@@ -49,7 +49,7 @@ CHURN_DATA_SOURCE=synthetic pytest -q     # or: make test
 
 Pull requests must keep the suite green. `CHURN_DATA_SOURCE=synthetic` stops a local
 `data/external/` export from changing what is tested. `make e2e-local` runs the full
-check that CI runs.
+check for the whole project.
 
 The lakehouse run (optional) trains under `artifacts/lakehouse_run/` but rewrites the
 committed `results/lakehouse_e2e_summary.json`, and needs the lakehouse repo's v2 export:
@@ -62,7 +62,7 @@ git checkout -- results/lakehouse_e2e_summary.json   # unless you mean to publis
 ## File names
 
 One convention for the whole repo, checked by `make docs-check` (`scripts/check_docs.py`), by
-`tests/test_file_naming.py` in pytest, and by a CI step in the `test` job:
+`tests/test_file_naming.py` in pytest:
 
 | Where | Rule | Examples |
 |---|---|---|

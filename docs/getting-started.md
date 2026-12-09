@@ -72,7 +72,7 @@ In order: environment check, ruff, the seed-42 check on the committed bundle, ex
 through every CLI, a live `uvicorn` and a live Streamlit server, the lakehouse path when
 [local-data-lakehouse](https://github.com/santoshshinde2012/local-data-lakehouse) is
 cloned beside this repo (or `LAKEHOUSE_ROOT=...`), and a check that committed `models/`,
-`docs/`, `results/` and `data/raw/` were not modified. CI runs the same target.
+`docs/`, `results/` and `data/raw/` were not modified.
 
 ## 6. One renewal day, end to end
 
@@ -104,7 +104,7 @@ lift it reports is not evidence that any playbook works.
 
 | Path | Command |
 |------|---------|
-| Synthetic (default, CI) | `CHURN_DATA_SOURCE=synthetic ./scripts/run_all.sh` |
+| Synthetic (default) | `CHURN_DATA_SOURCE=synthetic ./scripts/run_all.sh` |
 | Lakehouse | `./scripts/run_lakehouse_e2e.sh /path/to/local-data-lakehouse` (needs its v2 renewal export) |
 
 The lakehouse run writes only under `artifacts/lakehouse_run/`. Details:

@@ -6,7 +6,7 @@ What the reference run produced and how to read it. Source of truth:
 Model card: [`../docs/model-card.md`](../docs/model-card.md). UI screenshots: [`../docs/img/`](../docs/README.md#screenshots). Worked examples:
 [`worked-examples.md`](worked-examples.md).
 
-The committed bundle is trained on Linux x86-64 (the CI platform), where `make reproduce`
+The committed bundle is trained on Linux x86-64 (the platform of the reference run), where `make reproduce`
 matches it exactly. On other CPUs (for example Apple Silicon) the tree libraries and the
 Optuna search take slightly different paths, and a retrain differs from the third decimal.
 

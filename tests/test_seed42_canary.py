@@ -1,4 +1,4 @@
-"""Lock the published seed-42 numbers the articles cite: worked examples + ladder.
+"""Lock the published seed-42 numbers: worked examples + ladder.
 
 Reads committed (or CI-snapshotted) serve artifacts, never the smoke-retrain
 outputs. Set ``RETENTION_RADAR_CANARY_DIR`` to a directory containing the frozen

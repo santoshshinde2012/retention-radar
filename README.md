@@ -2,7 +2,6 @@
 
 **Score every subscription renewal seven days ahead, explain the risk, and suggest one measured action, with a holdout so you can prove what works.**
 
-[![CI](https://github.com/santoshshinde2012/retention-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/santoshshinde2012/retention-radar/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](runtime.txt)
 [![Buy Me a Coffee](https://img.shields.io/badge/buymeacoffee-black?style=for-the-badge&logo=buymeacoffee&logoColor=white)](https://buymeacoffee.com/santoshshin)
@@ -120,7 +119,7 @@ RETENTION_RADAR_ARTIFACT_DIR=artifacts/smoke N_USERS=800 N_OPTUNA_TRIALS=5 make 
 | `make use-cases` · `make build-use-cases` | Walk one renewal day; rebuild the `data/use_cases/` pack |
 | `make api` · `make ui` | Local FastAPI (`/v1/churn/score`, `/batch`, `/actions`; no auth) · Streamlit UI |
 | `make run-lakehouse` | Train and score on a local-data-lakehouse export |
-| `make e2e-local` | Everything CI checks: reproduce, tests, CLI, live API and UI, lakehouse run, isolation |
+| `make e2e-local` | Everything the project checks: reproduce, tests, CLI, live API and UI, lakehouse run, isolation |
 
 ## Results
 
@@ -234,18 +233,17 @@ Details: [docs/data/data-foundation-lakehouse.md](docs/data/data-foundation-lake
 lakehouse [README](https://github.com/santoshshinde2012/local-data-lakehouse#readme) and
 [RESULTS.md](https://github.com/santoshshinde2012/local-data-lakehouse/blob/main/RESULTS.md) there.
 
-## Testing and CI
+## Testing
 
 | Check | Command | What it proves |
 |---|---|---|
 | Unit and contract tests | `make test` | Scoring, policy, packets, API, use cases, docs, diagrams, file names and links |
 | Seed-42 canary | `pytest -q tests/test_seed42_canary.py` | Santosh's and Arjun's scores never move silently |
 | Reproduction | `make reproduce` | A retrain matches `models/metrics.json` (exact on Linux x86-64) |
-| Everything | `make e2e-local` | The full local check that CI runs |
+| Everything | `make e2e-local` | The full local check |
 
-[CI](.github/workflows/ci.yml) has two jobs on every pull request: `test` (canary, Ruff, file names and
-links, a smoke retrain, pytest, a drift check) and `e2e-local` (the seed-42 reproduction, every serve
-surface, and the lakehouse E2E against the local-data-lakehouse branch of the same name, or `main`).
+There is no hosted CI and GitHub Actions is turned off, so run these checks yourself. `make e2e-local` covers the
+seed-42 reproduction, every serve surface and the lakehouse E2E; `make test` and `make lint` cover the rest.
 
 ## Troubleshooting
 
@@ -253,7 +251,7 @@ surface, and the lakehouse E2E against the local-data-lakehouse branch of the sa
 |---|---|
 | XGBoost or LightGBM fails to load on macOS (libomp) | Re-run `./scripts/fix_macos_libomp.sh .venv` (part of `make setup`), or `brew install libomp` |
 | `Python 3.12+ required` from `make setup` | `make setup PYTHON=python3.12` |
-| A retrain on Apple Silicon differs from `models/metrics.json` in the third decimal | Expected: the bundle was trained on Linux x86-64; CI checks the exact numbers |
+| A retrain on Apple Silicon differs from `models/metrics.json` in the third decimal | Expected: the bundle was trained on Linux x86-64; `make reproduce` is exact there |
 | Tests read a local lakehouse export by mistake | Run them with `CHURN_DATA_SOURCE=synthetic` (`make test` does) |
 | `make run` replaced the committed `models/` | `git checkout -- models/`, and set `RETENTION_RADAR_ARTIFACT_DIR` next time |
 

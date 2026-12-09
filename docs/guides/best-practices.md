@@ -57,7 +57,7 @@
 - [ ] The published numbers are the synthetic run. A lakehouse run writes under `artifacts/lakehouse_run/`; do not copy it into `models/`.
 - [ ] The lakehouse export must match the v2 contract (24 fields + `churned`, `hero_inference_record.json`).
 
-## Docs and CI
+## Docs
 
 - [ ] `pytest -q` passes before a PR.
 - [ ] After a change to metrics, run `python -m retention_radar.cli.docs_gen` and update `results/`. Not after a lakehouse run.

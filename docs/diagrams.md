@@ -17,7 +17,7 @@ GitHub's light and dark modes.
 | `storage` | `#DBEAFE` | `#1D4ED8` | the model bundle (`models/`), artifact dirs | RustFS, SILO, Iceberg tables |
 | `catalog` | `#FEF3C7` | `#B45309` | contracts: record schema, feature names, τ | Lakekeeper, its Postgres |
 | `compute` | `#ECFCCB` | `#4D7C0F` | ingest, features, training, scoring, SHAP | Spark, Trino, DuckDB, PyIceberg, Polars |
-| `orchestration` | `#FCE7F3` | `#BE185D` | scripts, `make`, CI | Airflow |
+| `orchestration` | `#FCE7F3` | `#BE185D` | scripts, `make` | Airflow |
 | `graphlayer` | `#CCFBF1` | `#0F766E` | the decision policy, checks and contracts | the graph layer |
 | `consumer` | `#FFEDD5` | `#C2410C` | CLI, API, Streamlit, decision packets | retention-radar, MCP servers, agents |
 | `data` | `#F1F5F9` | `#475569` | CSV and JSON files, logs, outside systems | files and exports |
