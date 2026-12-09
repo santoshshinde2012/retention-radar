@@ -9,7 +9,7 @@ scikit-learn 1.9.1 and XGBoost 3.4.1 (pinned in `requirements.txt`; the calibrat
 scikit-learn pickle). Cite this folder's `metrics.json` together with
 [model-card.md](../docs/model-card.md).
 
-CI trains a smaller smoke bundle (`N_USERS=800`, `N_OPTUNA_TRIALS=5`) in
+A smoke run trains a smaller bundle (`N_USERS=800`, `N_OPTUNA_TRIALS=5`) in
 `artifacts/smoke/` and never overwrites these files.
 
 To refresh:

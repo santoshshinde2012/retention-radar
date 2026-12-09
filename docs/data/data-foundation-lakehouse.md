@@ -91,7 +91,7 @@ The lakehouse owns the features. Model choice lives in this repo
 `CHURN_DATA_SOURCE`:
 
 - `synthetic`: the seed-42 generator. `run_all.sh` defaults to this so a leftover export
-  cannot change the published numbers. CI always uses it.
+  cannot change the published numbers. The smoke run always uses it.
 - `lakehouse`: require `data/external/churn_user_features.csv`.
 - `auto`: use `data/external/` if present, else synthetic.
 

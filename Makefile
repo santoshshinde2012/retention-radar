@@ -25,7 +25,7 @@ test:
 lint:
 	$(PY) -m ruff check src/ tests/ app/
 
-# File-naming convention + relative Markdown links (CONTRIBUTING.md, "File names"); also a pytest test and a CI step.
+# File-naming convention + relative Markdown links (CONTRIBUTING.md, "File names"); also a pytest test.
 docs-check:
 	$(PY) scripts/check_docs.py
 

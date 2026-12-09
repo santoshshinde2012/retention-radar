@@ -1,5 +1,9 @@
 # Changelog
 
+## GitHub Actions turned off
+
+- Removed the CI workflow, its badge and Dependabot's github-actions config; the checks run locally (`make test`, `make lint`, `make e2e-local`). Removed an unused `ARTICLES_DIR` setting and article wording from comments and docs.
+
 ## 2026-10-03 — community files and docs polish
 
 - Added `SECURITY.md` (private vulnerability reporting, scope and known trade-offs), `CODE_OF_CONDUCT.md`
