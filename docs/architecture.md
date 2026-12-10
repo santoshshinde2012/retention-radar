@@ -101,7 +101,7 @@ playbook; the service only records what was done (`action_log`) and later measur
 | `serving/infer.py` | Load the bundle, score one record |
 | `serving/explain.py` | Top SHAP drivers, gain-importance fallback |
 | `serving/policy.py` | Risk band, holdout assignment, expected value per playbook, the decision |
-| `serving/packet.py` | Normalise, validate, assemble the decision packet |
+| `serving/packet.py` | Normalize, validate, assemble the decision packet |
 | `serving/batch_score.py` | Vectorised batch scoring into a ranked queue |
 | `serving/action_log.py` | Append-only action log (single row or bulk import of a send export) |
 | `serving/outcomes.py` | Lapse per band, lift vs holdout with a Newcombe interval |

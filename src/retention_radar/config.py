@@ -45,7 +45,7 @@ RENEWALS_ALL_CSV = RAW_DIR / "renewals_all.csv"
 HERO_DIR = RAW_DIR / "subscribers"
 LAKEHOUSE_FEATURES_CSV = EXTERNAL_DIR / "churn_user_features.csv"
 LAKEHOUSE_HERO_JSON = EXTERNAL_DIR / "hero_inference_record.json"
-# auto | synthetic | lakehouse — auto prefers external lakehouse exports when present
+# auto | synthetic | lakehouse; auto prefers external lakehouse exports when present
 CHURN_DATA_SOURCE = os.environ.get("CHURN_DATA_SOURCE", "auto")
 USER_RECORD_SCHEMA_PATH = SCHEMAS_DIR / "user_record.schema.json"
 GUIDES_DIR = DOCS_DIR  # docs root; nested guides/data/case-study below

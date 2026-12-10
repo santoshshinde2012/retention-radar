@@ -9,16 +9,14 @@ test would leak the holdout into a serving decision.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import joblib
-import matplotlib.pyplot as plt
 import numpy as np
-from sklearn.calibration import calibration_curve
 from sklearn.metrics import (
-    ConfusionMatrixDisplay,
-    PrecisionRecallDisplay,
-    RocCurveDisplay,
     accuracy_score,
     average_precision_score,
     brier_score_loss,
@@ -32,6 +30,7 @@ from sklearn.metrics import (
 
 from retention_radar import config
 from retention_radar.data.ingest import load_users
+from retention_radar.evaluation import plots
 from retention_radar.evaluation.slices import (
     print_slice_report,
     slice_metrics_by_plan_tier,
@@ -63,157 +62,96 @@ def threshold_sweep(y_true, y_prob, n_steps: int = 99) -> dict:
     return {"rows": rows, "best_threshold": best_t, "best_f1": best_f1}
 
 
-def main() -> None:
-    config.ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+@dataclass(frozen=True)
+class SplitScores:
+    """Raw and (when a calibrator exists) calibrated probabilities for one split."""
 
-    df = load_users()
-    X, y = prepare_xy(df)
-    _, X_val, X_test, _, y_val, y_test = stratified_train_val_test(X, y)
+    raw: np.ndarray
+    prob: np.ndarray
+    calibrated: bool
 
-    model, feature_names = load_model()
-    X_test = X_test[feature_names]
-    X_val = X_val[feature_names]
-    y_prob_raw = model.predict_proba(X_test)[:, 1]
-    y_val_raw = model.predict_proba(X_val)[:, 1]
 
-    calibrator = load_calibrator(config.CALIBRATOR_PATH)
-    if calibrator is not None:
-        y_prob = calibrator.transform(y_prob_raw)
-        y_val_prob = calibrator.transform(y_val_raw)
-        used_calibrated = True
-    else:
-        y_prob = y_prob_raw
-        y_val_prob = y_val_raw
-        used_calibrated = False
+def score_split(model, calibrator, X) -> SplitScores:
+    """Score ``X``; apply the calibrator when there is one, else pass raw through."""
+    raw = model.predict_proba(X)[:, 1]
+    if calibrator is None:
+        return SplitScores(raw=raw, prob=raw, calibrated=False)
+    return SplitScores(raw=raw, prob=calibrator.transform(raw), calibrated=True)
 
-    y_pred = (y_prob >= 0.5).astype(int)
-    auc = float(roc_auc_score(y_test, y_prob))
-    ap = float(average_precision_score(y_test, y_prob))
-    brier_raw = float(brier_score_loss(y_test, y_prob_raw))
-    brier_cal = float(brier_score_loss(y_test, y_prob))
 
-    metrics = {
-        "test_roc_auc": auc,
-        "test_average_precision": ap,
-        "test_accuracy": float(accuracy_score(y_test, y_pred)),
-        "test_precision": float(precision_score(y_test, y_pred, zero_division=0)),
-        "test_recall": float(recall_score(y_test, y_pred, zero_division=0)),
-        "test_f1": float(f1_score(y_test, y_pred, zero_division=0)),
-        "test_brier_raw": brier_raw,
-        "test_brier_calibrated": brier_cal,
-        "used_calibrated_probs": used_calibrated,
+def classification_metrics(y_true, test: SplitScores, cutoff: float = 0.5) -> dict:
+    """Ranking, calibration and fixed-cutoff metrics on the test split."""
+    y_pred = (test.prob >= cutoff).astype(int)
+    return {
+        "test_roc_auc": float(roc_auc_score(y_true, test.prob)),
+        "test_average_precision": float(average_precision_score(y_true, test.prob)),
+        "test_accuracy": float(accuracy_score(y_true, y_pred)),
+        "test_precision": float(precision_score(y_true, y_pred, zero_division=0)),
+        "test_recall": float(recall_score(y_true, y_pred, zero_division=0)),
+        "test_f1": float(f1_score(y_true, y_pred, zero_division=0)),
+        "test_brier_raw": float(brier_score_loss(y_true, test.raw)),
+        "test_brier_calibrated": float(brier_score_loss(y_true, test.prob)),
+        "used_calibrated_probs": test.calibrated,
     }
-    print("Test metrics:")
-    for k, v in metrics.items():
-        if isinstance(v, float):
-            print(f"  {k}: {v:.4f}")
-        else:
-            print(f"  {k}: {v}")
-    print("\nClassification report (calibrated probs @ 0.5):")
-    print(classification_report(y_test, y_pred, digits=3))
 
-    fig, ax = plt.subplots(figsize=(6, 5))
-    RocCurveDisplay.from_predictions(y_test, y_prob, ax=ax)
-    ax.set_title(f"ROC Curve (AUC={auc:.3f})")
-    roc_path = config.ARTIFACTS_DIR / "roc_curve.png"
-    fig.tight_layout()
-    fig.savefig(roc_path, dpi=120)
-    plt.close(fig)
-    print(f"Saved {roc_path}")
 
-    fig, ax = plt.subplots(figsize=(5, 4))
-    ConfusionMatrixDisplay.from_predictions(y_test, y_pred, ax=ax, cmap="Blues")
-    ax.set_title("Confusion Matrix (threshold=0.5)")
-    cm_path = config.ARTIFACTS_DIR / "confusion_matrix.png"
-    fig.tight_layout()
-    fig.savefig(cm_path, dpi=120)
-    plt.close(fig)
-    print(f"Saved {cm_path}")
+@dataclass(frozen=True)
+class ThresholdChoice:
+    """τ picked on validation, plus the read-only test view at that τ."""
 
-    fig, ax = plt.subplots(figsize=(6, 5))
-    PrecisionRecallDisplay.from_predictions(y_test, y_prob, ax=ax)
-    ax.set_title(f"Precision–Recall (AP={ap:.3f})")
-    pr_path = config.ARTIFACTS_DIR / "pr_curve.png"
-    fig.tight_layout()
-    fig.savefig(pr_path, dpi=120)
-    plt.close(fig)
-    print(f"Saved {pr_path}")
+    tau: float
+    val_f1: float
+    test_f1: float
+    val_rows: list[dict]
+    test_rows: list[dict]
 
-    fig, ax = plt.subplots(figsize=(6, 5))
-    for label, probs, style in [
-        ("raw", y_prob_raw, "o-"),
-        ("calibrated", y_prob, "s-"),
-    ]:
-        frac_pos, mean_pred = calibration_curve(
-            y_test, probs, n_bins=10, strategy="quantile"
-        )
-        ax.plot(mean_pred, frac_pos, style, label=label)
-    ax.plot([0, 1], [0, 1], "k--", label="perfect")
-    ax.set_xlabel("Mean predicted probability")
-    ax.set_ylabel("Fraction of positives")
-    ax.set_title("Reliability diagram")
-    ax.legend(loc="best")
-    ax.set_xlim(0, 1)
-    ax.set_ylim(0, 1)
-    cal_path = config.ARTIFACTS_DIR / "calibration_curve.png"
-    fig.tight_layout()
-    fig.savefig(cal_path, dpi=120)
-    plt.close(fig)
-    print(f"Saved {cal_path}")
 
-    # τ is chosen on validation, then frozen; test is only read at that τ.
+def choose_threshold(y_val, y_val_prob, y_test, y_test_prob) -> ThresholdChoice:
+    """Pick τ by best F1 on validation, then read test once at that τ."""
     sweep = threshold_sweep(y_val, y_val_prob)
     tau = sweep["best_threshold"]
-    test_rows = threshold_sweep(y_test, y_prob)["rows"]
-    test_f1_at_tau = float(f1_score(y_test, (y_prob >= tau).astype(int), zero_division=0))
-    rows = sweep["rows"]
-    ts = [r["threshold"] for r in rows]
-    fig, ax = plt.subplots(figsize=(7, 5))
-    ax.plot(ts, [r["precision"] for r in rows], label="precision (val)")
-    ax.plot(ts, [r["recall"] for r in rows], label="recall (val)")
-    ax.plot(ts, [r["f1"] for r in rows], label="f1 (val)", linewidth=2)
-    ax.plot(ts, [r["f1"] for r in test_rows], ":", color="black", label="f1 (test, read-only)")
-    ax.axvline(tau, color="gray", linestyle="--", label=f"τ = {tau:.2f} (val best F1)")
-    ax.set_xlabel("Threshold")
-    ax.set_ylabel("Score")
-    ax.set_title("Threshold chosen on validation (business action)")
-    ax.legend(loc="best")
-    ax.set_xlim(0, 1)
-    ax.set_ylim(0, 1.05)
-    thr_path = config.ARTIFACTS_DIR / "threshold_f1.png"
-    fig.tight_layout()
-    fig.savefig(thr_path, dpi=120)
-    plt.close(fig)
-    print(f"Saved {thr_path}")
+    return ThresholdChoice(
+        tau=tau,
+        val_f1=sweep["best_f1"],
+        test_f1=float(f1_score(y_test, (y_test_prob >= tau).astype(int), zero_division=0)),
+        val_rows=sweep["rows"],
+        test_rows=threshold_sweep(y_test, y_test_prob)["rows"],
+    )
 
-    metrics["best_f1_threshold"] = tau
-    metrics["best_f1_threshold_source"] = "validation"
-    metrics["val_f1_at_threshold"] = sweep["best_f1"]
-    metrics["best_f1_at_threshold"] = test_f1_at_tau
 
-    prec, rec, _ = precision_recall_curve(y_test, y_prob)
-    metrics["pr_curve_points"] = int(len(prec))
-
-    # What a retention team reads: of everyone who lapsed, how many sit in the top
-    # 10% of scores, and how often a top-10% subscriber actually lapses.
+def top_decile_metrics(y_true, y_prob, share: float = 0.10) -> dict:
+    """What a retention team reads: of everyone who lapsed, how many sit in the top
+    10% of scores, and how often a top-10% subscriber actually lapses."""
+    y = np.asarray(y_true)
     order = np.argsort(-y_prob, kind="mergesort")
-    k = max(1, int(round(0.10 * len(order))))
-    top = np.asarray(y_test)[order[:k]]
-    metrics["capture_at_top_10pct"] = float(top.sum() / max(1, int(np.asarray(y_test).sum())))
-    metrics["precision_at_top_10pct"] = float(top.mean())
-    metrics["base_rate_test"] = float(np.asarray(y_test).mean())
+    k = max(1, int(round(share * len(order))))
+    top = y[order[:k]]
+    return {
+        "capture_at_top_10pct": float(top.sum() / max(1, int(y.sum()))),
+        "precision_at_top_10pct": float(top.mean()),
+        "base_rate_test": float(y.mean()),
+    }
 
-    # Run the decision policy over the test set (assumption-based EV; see config.PLAYBOOKS).
-    from retention_radar.serving.policy import decide, risk_band
 
-    records = df.loc[X_test.index].to_dict(orient="records")
+Decide = Callable[[float, float, str, dict | None], dict[str, Any]]
+Band = Callable[[float], str]
+
+
+def policy_summary(
+    records: list[dict], probs: Iterable[float], tau: float, decide: Decide, band: Band
+) -> dict:
+    """Run a decision policy over scored records (assumption-based EV; see config.PLAYBOOKS).
+
+    ``decide`` and ``band`` are injected so another policy can be evaluated the
+    same way, and so tests can use a stub.
+    """
     actions: dict[str, int] = {}
     ev_total = 0.0
-    for rec, p in zip(records, y_prob):
-        d = decide(float(p), tau, risk_band(float(p)), rec)
+    for rec, p in zip(records, probs):
+        d = decide(float(p), tau, band(float(p)), rec)
         actions[d["action"]] = actions.get(d["action"], 0) + 1
         ev_total += float(d["expected_value_usd"] or 0.0)
-    metrics["policy_on_test"] = {
+    return {
         "n": len(records),
         "actions": dict(sorted(actions.items())),
         "contacted_share": round(
@@ -223,35 +161,104 @@ def main() -> None:
         "note": "Expected value uses assumed playbook effects; a holdout must measure them.",
     }
 
-    plan_tiers_test = df.loc[X_test.index, "plan_tier"]
+
+TOP_LEVEL_COPIES = ("capture_at_top_10pct", "precision_at_top_10pct", "base_rate_test", "policy_on_test")
+
+
+def merge_evaluation(existing: dict, metrics: dict, slice_block: dict) -> dict:
+    """Fold the evaluate block into the metrics written by training (pure, no I/O)."""
+    out = dict(existing)
+    out["evaluate_test"] = metrics
+    out["brier_raw_test"] = metrics["test_brier_raw"]
+    out["brier_calibrated_test"] = metrics["test_brier_calibrated"]
+    out["average_precision_test"] = metrics["test_average_precision"]
+    for key in ("best_f1_threshold", "best_f1_threshold_source", "val_f1_at_threshold", "best_f1_at_threshold"):
+        out[key] = metrics[key]
+    out["slice_metrics_by_plan_tier"] = slice_block
+    for key in TOP_LEVEL_COPIES:
+        out[key] = metrics[key]
+    return out
+
+
+def print_metrics(metrics: dict) -> None:
+    print("Test metrics:")
+    for k, v in metrics.items():
+        if isinstance(v, float):
+            print(f"  {k}: {v:.4f}")
+        else:
+            print(f"  {k}: {v}")
+
+
+def save_figures(y_test, test: SplitScores, metrics: dict, choice: ThresholdChoice, out_dir: Path) -> None:
+    y_pred = (test.prob >= 0.5).astype(int)
+    for path in (
+        plots.save_roc_curve(y_test, test.prob, metrics["test_roc_auc"], out_dir),
+        plots.save_confusion_matrix(y_test, y_pred, out_dir),
+        plots.save_pr_curve(y_test, test.prob, metrics["test_average_precision"], out_dir),
+        plots.save_reliability_diagram(y_test, test.raw, test.prob, out_dir),
+        plots.save_threshold_plot(choice.val_rows, choice.test_rows, choice.tau, out_dir),
+    ):
+        print(f"Saved {path}")
+
+
+def _read_json(path: Path) -> dict:
+    if not path.exists():
+        return {}
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def main() -> None:
+    """Composition root: load data, model and calibrator, then run each stage."""
+    from retention_radar.docs_gen import write_model_card
+    from retention_radar.serving.policy import decide, risk_band
+
+    config.ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+
+    df = load_users()
+    X, y = prepare_xy(df)
+    _, X_val, X_test, _, y_val, y_test = stratified_train_val_test(X, y)
+
+    model, feature_names = load_model()
+    X_test = X_test[feature_names]
+    X_val = X_val[feature_names]
+    calibrator = load_calibrator(config.CALIBRATOR_PATH)
+    test = score_split(model, calibrator, X_test)
+    val = score_split(model, calibrator, X_val)
+
+    metrics = classification_metrics(y_test, test)
+    print_metrics(metrics)
+    print("\nClassification report (calibrated probs @ 0.5):")
+    print(classification_report(y_test, (test.prob >= 0.5).astype(int), digits=3))
+
+    # τ is chosen on validation, then frozen; test is only read at that τ.
+    choice = choose_threshold(y_val, val.prob, y_test, test.prob)
+    save_figures(y_test, test, metrics, choice, config.ARTIFACTS_DIR)
+
+    metrics["best_f1_threshold"] = choice.tau
+    metrics["best_f1_threshold_source"] = "validation"
+    metrics["val_f1_at_threshold"] = choice.val_f1
+    metrics["best_f1_at_threshold"] = choice.test_f1
+
+    prec, _, _ = precision_recall_curve(y_test, test.prob)
+    metrics["pr_curve_points"] = int(len(prec))
+    metrics.update(top_decile_metrics(y_test, test.prob))
+
+    records = df.loc[X_test.index].to_dict(orient="records")
+    metrics["policy_on_test"] = policy_summary(records, test.prob, choice.tau, decide, risk_band)
+
     slice_block = slice_metrics_by_plan_tier(
-        y_test, y_prob, plan_tiers_test, threshold=0.5
+        y_test, test.prob, df.loc[X_test.index, "plan_tier"], threshold=0.5
     )
     print_slice_report(slice_block)
 
-    out = {}
-    if config.METRICS_PATH.exists():
-        with open(config.METRICS_PATH, encoding="utf-8") as f:
-            out = json.load(f)
-    out["evaluate_test"] = metrics
-    out["brier_raw_test"] = brier_raw
-    out["brier_calibrated_test"] = brier_cal
-    out["average_precision_test"] = ap
-    out["best_f1_threshold"] = tau
-    out["best_f1_threshold_source"] = "validation"
-    out["val_f1_at_threshold"] = sweep["best_f1"]
-    out["best_f1_at_threshold"] = test_f1_at_tau
-    out["slice_metrics_by_plan_tier"] = slice_block
-    for key in ("capture_at_top_10pct", "precision_at_top_10pct", "base_rate_test", "policy_on_test"):
-        out[key] = metrics[key]
+    out = merge_evaluation(_read_json(config.METRICS_PATH), metrics, slice_block)
     with open(config.METRICS_PATH, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=2)
     print(f"Updated {config.METRICS_PATH}")
 
     # Refresh model card *after* evaluate_test / τ land in metrics
     # (train writes the card earlier, before these keys exist).
-    from retention_radar.docs_gen import write_model_card
-
     write_model_card(out)
     print(f"Refreshed model card → {config.MODEL_CARD_PATH}")
 

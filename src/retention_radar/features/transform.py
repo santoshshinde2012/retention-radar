@@ -45,7 +45,7 @@ def row_to_feature_frame(row: dict | pd.Series) -> pd.DataFrame:
     if X.isna().any().any():
         nan_cols = X.isna().sum()[X.isna().sum() > 0]
         raise ValueError(
-            "NaNs in serve features after encoding (fail loud — "
+            "NaNs in serve features after encoding (fail loud: "
             f"synthetic generator emits no missingness): {nan_cols.to_dict()}"
         )
     return X

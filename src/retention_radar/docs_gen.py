@@ -37,14 +37,14 @@ def schema_field_meta(col: str, schema: dict) -> tuple[str, str, str]:
     if "enum" in prop:
         rng = "enum: " + ", ".join(str(x) for x in prop["enum"])
     elif "minimum" in prop or "maximum" in prop:
-        lo = prop.get("minimum", "—")
-        hi = prop.get("maximum", "—")
+        lo = prop.get("minimum", "n/a")
+        hi = prop.get("maximum", "n/a")
         rng = f"[{lo}, {hi}]"
     elif "minLength" in prop:
         rng = f"minLength={prop['minLength']}"
     else:
         hint = config.FEATURE_RANGES.get(col)
-        rng = f"[{hint[0]}, {hint[1]}]" if hint else "—"
+        rng = f"[{hint[0]}, {hint[1]}]" if hint else "n/a"
 
     if col in required:
         nullable = "no (required on serve)"
@@ -93,7 +93,7 @@ def write_data_dictionary(path: Path | None = None) -> Path:
         "",
         "- `churned` = 1 when the subscriber **voluntarily** let the plan lapse at this renewal.",
         "- Renewals that lapsed because the card failed and retries ran out are routed to "
-        "**dunning** and excluded (a payments problem, not a behaviour signal).",
+        "**dunning** and excluded (a payments problem, not a behavior signal).",
         "- Subscribers who had already scheduled a cancel before T-7 are routed to the "
         "**cancel flow** and excluded (the outcome is decided; keeping them would leak it).",
         "- `data/raw/renewals_all.csv` keeps every renewal with `outcome` and `route` for audit.",
@@ -188,7 +188,7 @@ def write_data_dictionary(path: Path | None = None) -> Path:
         "",
         "## Related reading",
         "",
-        "- [architecture.md](../architecture.md) — SOLID package map",
+        "- [architecture.md](../architecture.md): SOLID package map",
         "- [model-card.md](../model-card.md)",
         "- [Worked examples](../case-study/renewal-worked-examples.md)",
         "- [Single-record checklist](../case-study/single-record-checklist.md)",
@@ -270,7 +270,7 @@ def _data_limits(metrics: dict) -> list[str]:
     if stats.exists():
         fs = json.loads(stats.read_text(encoding="utf-8"))
         if not any(isinstance(v, dict) and "psi_bins" in v for v in fs.values()):
-            out.append("- Drift checks fall back to the standardised mean difference: the committed "
+            out.append("- Drift checks fall back to the standardized mean difference: the committed "
                        "`models/feature_stats.json` has no PSI bins.")
     return out
 
@@ -350,7 +350,7 @@ def write_model_card(metrics: dict | None = None, path: Path | None = None) -> P
         "`plan_tier` encoding.",
         "See [data-dictionary.md](data/data-dictionary.md) for dtype, ranges, and nullability.",
         "",
-        "## Metrics (holdout) — from `models/metrics.json`",
+        "## Metrics (holdout), from `models/metrics.json`",
         "",
         "Honest ladder: **Dummy(prior) → LogReg → RF → default XGB → Optuna XGB → LightGBM → CatBoost** "
         "(calibrated XGB serves). No simple-rule baseline is logged. "
@@ -402,7 +402,7 @@ def write_model_card(metrics: dict | None = None, path: Path | None = None) -> P
         "F1 columns use a 0.5 threshold. Calibrated scores sit near the ~9% base rate and rarely reach 0.5, so the "
         "calibrated row shows F1 0; the served threshold τ is in the operating point below.",
         "",
-        "### Calibration (Brier — lower is better)",
+        "### Calibration (Brier, lower is better)",
         "",
         "| Split | Raw Brier | Calibrated Brier |",
         "|-------|-----------|------------------|",
@@ -474,7 +474,7 @@ def write_model_card(metrics: dict | None = None, path: Path | None = None) -> P
         "",
         "## Limitations",
         "",
-        "- Trained and evaluated on synthetic data only; there is no labelled real-world outcome.",
+        "- Trained and evaluated on synthetic data only; there is no labeled real-world outcome.",
         "- One seed (42) and one split. With about 140 lapses in test, AUC differences of a few points between ladder rows are within noise.",
         "- Playbook effects and costs in `config.PLAYBOOKS` are assumptions, so the expected value is too.",
         *_data_limits(metrics),
@@ -484,11 +484,11 @@ def write_model_card(metrics: dict | None = None, path: Path | None = None) -> P
         "",
         "## Related reading",
         "",
-        "- [architecture.md](architecture.md) — SOLID package map",
+        "- [architecture.md](architecture.md): SOLID package map",
         "- [data-dictionary.md](data/data-dictionary.md)",
         "- [best-practices.md](guides/best-practices.md)",
         "- [renewal-worked-examples.md](case-study/renewal-worked-examples.md)",
-        "- [algorithm-landscape.md](guides/algorithm-landscape.md) — what is on the ladder vs deferred",
+        "- [algorithm-landscape.md](guides/algorithm-landscape.md): what is on the ladder vs deferred",
         "- [../results/benchmarks.md](../results/benchmarks.md)",
         "- [../results/worked-examples.md](../results/worked-examples.md)",
         "",

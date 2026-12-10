@@ -1,4 +1,4 @@
-"""Small serving/training Protocols (ISP) — no fat interfaces.
+"""Small serving/training Protocols (ISP), no fat interfaces.
 
 Callers depend on these abstractions so Dummy, LogReg, and XGBoost can swap
 at score time without the UI knowing which estimator was trained.

@@ -41,7 +41,7 @@ the difference is +0.004 to +0.045. The generator's lapse logit is mostly additi
 causes, and there are only 424 training lapses for a tree to find interactions in.
 Calibrated XGBoost still serves because the explanation and serving code were built around
 it before the ladder came in; logistic regression would explain each subscriber just as
-exactly (coefficient × standardised value). For a real deployment with this result, swap it
+exactly (coefficient × standardized value). For a real deployment with this result, swap it
 in: serving depends only on `predict_proba`.
 
 ## Table B: calibration and the operating point

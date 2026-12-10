@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Everything, locally, end to end — and prove it without touching committed files.
+# Everything, locally, end to end, and prove it without touching committed files.
 #
 #   make e2e-local                    # or: ./scripts/run_local_e2e.sh
 #   LAKEHOUSE_ROOT=/path/to/local-data-lakehouse make e2e-local
@@ -85,7 +85,7 @@ if "$PY" -m ruff --version >/dev/null 2>&1; then
   "$PY" -m ruff check src/ tests/ app/
   ok lint
 else
-  echo "ruff not installed — skipped (pip install ruff)"
+  echo "ruff not installed, skipped (pip install ruff)"
   SKIPPED+=(lint)
 fi
 
@@ -193,7 +193,7 @@ print("lakehouse E2E matches the committed summary")
 PY
   ok lakehouse
 else
-  echo "skipped — clone local-data-lakehouse beside this repo or set LAKEHOUSE_ROOT"
+  echo "skipped: clone local-data-lakehouse beside this repo or set LAKEHOUSE_ROOT"
   SKIPPED+=(lakehouse)
 fi
 

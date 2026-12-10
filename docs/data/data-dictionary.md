@@ -6,7 +6,7 @@ One row per paying subscriber of a monthly AI coding assistant plan, snapshotted
 ## Label and routing
 
 - `churned` = 1 when the subscriber **voluntarily** let the plan lapse at this renewal.
-- Renewals that lapsed because the card failed and retries ran out are routed to **dunning** and excluded (a payments problem, not a behaviour signal).
+- Renewals that lapsed because the card failed and retries ran out are routed to **dunning** and excluded (a payments problem, not a behavior signal).
 - Subscribers who had already scheduled a cancel before T-7 are routed to the **cancel flow** and excluded (the outcome is decided; keeping them would leak it).
 - `data/raw/renewals_all.csv` keeps every renewal with `outcome` and `route` for audit.
 
@@ -118,7 +118,7 @@ Payloads: `data/raw/subscribers/*.json`. Walkthrough: [renewal-worked-examples.m
 
 ## Related reading
 
-- [architecture.md](../architecture.md) — SOLID package map
+- [architecture.md](../architecture.md): SOLID package map
 - [model-card.md](../model-card.md)
 - [Worked examples](../case-study/renewal-worked-examples.md)
 - [Single-record checklist](../case-study/single-record-checklist.md)
