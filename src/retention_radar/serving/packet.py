@@ -64,7 +64,7 @@ def normalize_record(raw: Any) -> tuple[Any, list[str]]:
 
     Projects to the 24 contract fields (extra fields such as a ``churned`` label or
     CRM metadata are ignored and reported as a warning), strips identities, and
-    normalises ``plan_tier`` case/whitespace. Numeric text from CSVs is parsed;
+    normalizes ``plan_tier`` case/whitespace. Numeric text from CSVs is parsed;
     anything else (bools, lists, NaN) is left for ``validate_payload`` to reject.
     Non-dict input is returned unchanged so validation can refuse it.
     """

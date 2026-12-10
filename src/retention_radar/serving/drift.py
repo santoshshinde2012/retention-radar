@@ -7,7 +7,7 @@ picks lakehouse gold or synthetic ``data/raw/users.csv``) to
 - **PSI** (population stability index) over training-decile bins stored in
   ``feature_stats.json["<col>"]["psi_bins"]``. Severity is driven by PSI with the
   usual rule of thumb: < 0.10 stable, 0.10–0.25 moderate shift, ≥ 0.25 major shift.
-- **SMD** (standardised mean difference): ``|cur_mean - ref_mean| / ref_std``, i.e.
+- **SMD** (standardized mean difference): ``|cur_mean - ref_mean| / ref_std``, i.e.
   how many training standard deviations the mean moved. An effect size, not a test.
 - **mean z (SE)**: the same shift divided by the standard error
   ``ref_std / sqrt(n_current)``. With thousands of rows this flags tiny, harmless
@@ -172,7 +172,7 @@ def compare_stats(
             severity = "mild"
         note = (
             "No psi_bins in feature_stats.json (retrain to add them): severity from "
-            f"standardised mean difference ≥ {smd_threshold}."
+            f"standardized mean difference ≥ {smd_threshold}."
         )
     return {
         "method": "psi" if use_psi else "smd",
@@ -227,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--smd-threshold",
-        "--z-threshold",  # deprecated alias: the old "z" was already a standardised mean difference
+        "--z-threshold",  # deprecated alias: the old "z" was already a standardized mean difference
         dest="smd_threshold",
         type=float,
         default=0.5,

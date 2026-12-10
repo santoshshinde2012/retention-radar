@@ -7,7 +7,7 @@ What one T-7 record goes through in this repo, and what is deliberately left out
 | Stage | What happens | Where |
 |-------|--------------|-------|
 | Contract | 24 fields (22 features + ids); JSON Schema; frozen feature order in the bundle | `configs/schemas/user_record.schema.json`, `models/feature_names.json` |
-| Normalise | extra fields dropped with a warning; `plan_tier` case/whitespace normalised; numeric text parsed | `serving/packet.py::normalize_record` |
+| Normalize | extra fields dropped with a warning; `plan_tier` case/whitespace normalized; numeric text parsed | `serving/packet.py::normalize_record` |
 | Validate | missing/null keys, non-finite numbers, booleans, ranges, plan enum (Teams is not a plan here), binary flags, `active_days_7d ≤ active_days_28d`, trend-formula warning | `serving/packet.py::validate_payload` |
 | Hold | any error → never scored, never queued: `hold: fix input data` | `serving/policy.py::validation_hold` |
 | Score | raw `predict_proba` + Platt-calibrated probability | `serving/infer.py`, `serving/scoring.py` |
@@ -22,7 +22,7 @@ What one T-7 record goes through in this repo, and what is deliberately left out
 
 - Teams / seat-contraction model and its human review queue.
 - An uplift (treatment-effect) model: needs randomised treatment data first, which the holdout is there to produce.
-- Survival / time-to-lapse modelling across several renewals.
+- Survival / time-to-lapse modeling across several renewals.
 - A real event warehouse. The lakehouse repo is a local teaching foundation.
 - Online retraining, a model registry, a messaging-tool integration, a DPIA.
 

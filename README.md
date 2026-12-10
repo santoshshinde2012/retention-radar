@@ -2,7 +2,7 @@
 
 **Score every subscription renewal seven days ahead, explain the risk, and suggest one measured action, with a holdout so you can prove what works.**
 
-[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](runtime.txt)
 [![Buy Me a Coffee](https://img.shields.io/badge/buymeacoffee-black?style=for-the-badge&logo=buymeacoffee&logoColor=white)](https://buymeacoffee.com/santoshshin)
 
@@ -262,6 +262,6 @@ convention (`make docs-check`) and the diagram rules. Changes are recorded in [C
 Report security problems privately as described in [SECURITY.md](SECURITY.md); everyone taking part follows the
 [code of conduct](CODE_OF_CONDUCT.md).
 
-## Licence
+## License
 
 MIT © Santosh Shinde. See [LICENSE](LICENSE).

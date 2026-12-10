@@ -26,7 +26,7 @@ if [[ "${CHURN_DATA_SOURCE}" == "lakehouse" ]]; then
   fi
   echo "==> using lakehouse gold export (skip generate_data)"
 elif [[ "${CHURN_DATA_SOURCE}" == "auto" && -f data/external/churn_user_features.csv ]]; then
-  echo "==> auto: lakehouse export present — skip generate_data"
+  echo "==> auto: lakehouse export present, skip generate_data"
 else
   echo "==> generate_data (synthetic)"
   python -m retention_radar.cli.generate_data

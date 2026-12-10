@@ -19,7 +19,7 @@ The table is 7,329 T-7 renewals (seed 42) with 22 features after encoding `plan_
 | CatBoost, default settings | Peer booster; strong on tabular benchmarks such as TabArena |
 
 Logistic regression ranks best on this run (test AUC 0.781 against 0.757 for tuned
-XGBoost). Calibrated XGBoost still serves because the explanation and serving code were built around it before the ladder came in; logistic regression would explain each subscriber just as exactly (coefficient × standardised value), and a calibrator works on either. For a real deployment with this result, swap it in: serving depends only on `predict_proba`.
+XGBoost). Calibrated XGBoost still serves because the explanation and serving code were built around it before the ladder came in; logistic regression would explain each subscriber just as exactly (coefficient × standardized value), and a calibrator works on either. For a real deployment with this result, swap it in: serving depends only on `predict_proba`.
 
 ## Calibration
 

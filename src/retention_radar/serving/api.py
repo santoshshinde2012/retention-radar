@@ -1,4 +1,4 @@
-"""Thin local FastAPI serve path (teaching only — no auth).
+"""Thin local FastAPI serve path (teaching only, no auth).
 
 The production shape is the daily T-7 batch (``cli.batch_score``); this API is
 for scoring one subscriber on demand, e.g. when they open the cancel page.
@@ -62,7 +62,7 @@ app = FastAPI(
 
 
 class ChurnScoreRequest(BaseModel):
-    """24-field inference contract — OpenAPI documentation only.
+    """24-field inference contract: OpenAPI documentation only.
 
     The route validates the raw JSON object with the shared ``normalize_record`` +
     ``validate_payload`` contract (the same one batch / CLI / UI use), so every

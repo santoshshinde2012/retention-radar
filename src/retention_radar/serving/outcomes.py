@@ -82,14 +82,14 @@ def join_outcomes(log_df: pd.DataFrame, labels_df: pd.DataFrame) -> pd.DataFrame
 def _group_summary(df: pd.DataFrame, key: str) -> list[dict[str, Any]]:
     rows = []
     for value, grp in df.groupby(key, dropna=False, sort=True):
-        labelled = grp["churned"].dropna()
+        labeled = grp["churned"].dropna()
         rows.append(
             {
                 key: "" if pd.isna(value) else str(value),
                 "n": int(len(grp)),
-                "n_labelled": int(len(labelled)),
+                "n_labelled": int(len(labeled)),
                 "observed_lapse_rate": (
-                    round(float(labelled.mean()), 4) if len(labelled) else None
+                    round(float(labeled.mean()), 4) if len(labeled) else None
                 ),
                 "mean_p_cal": round(float(pd.to_numeric(grp["p_cal"]).mean()), 4),
             }
@@ -105,9 +105,9 @@ def _wilson(k: int, n: int) -> tuple[float, float, float]:
     """(p, lower, upper) Wilson score interval. Stays sane at k = 0 or k = n."""
     p = k / n
     denom = 1 + _Z**2 / n
-    centre = (p + _Z**2 / (2 * n)) / denom
+    center = (p + _Z**2 / (2 * n)) / denom
     half = _Z * math.sqrt(p * (1 - p) / n + _Z**2 / (4 * n * n)) / denom
-    return p, centre - half, centre + half
+    return p, center - half, center + half
 
 
 def _newcombe_diff(k1: int, n1: int, k2: int, n2: int) -> tuple[float, float, float]:
@@ -130,12 +130,12 @@ def lift_by_playbook(df: pd.DataFrame) -> list[dict[str, Any]]:
     small holdout has no lapses at all. No verdict is given unless both groups have
     at least ``MIN_GROUP_FOR_VERDICT`` subscribers.
     """
-    labelled = df[df["churned"].notna()].copy()
-    holdout = labelled[labelled["holdout"].astype(str).str.lower() == "true"].copy()
+    labeled = df[df["churned"].notna()].copy()
+    holdout = labeled[labeled["holdout"].astype(str).str.lower() == "true"].copy()
     holdout["_pb"] = holdout["would_have_sent"].astype(str)
     out = []
     for name in config.PLAYBOOKS:
-        treated = labelled[labelled["action_taken"] == name]
+        treated = labeled[labeled["action_taken"] == name]
         control = holdout[holdout["_pb"] == name]
         row: dict[str, Any] = {
             "playbook": name,
@@ -178,13 +178,13 @@ def summarize_outcomes(joined: pd.DataFrame) -> dict[str, Any]:
     df["action_taken"] = df["action_taken"].fillna("").astype(str)
     blank = df["action_taken"].str.strip() == ""
     df.loc[blank, "action_taken"] = "(not recorded)"
-    labelled = df["churned"].notna()
+    labeled = df["churned"].notna()
     matched = df["action_taken"] == df["action_suggested"].fillna("").astype(str)
     return {
         "n_logged": int(len(df)),
-        "n_labelled": int(labelled.sum()),
+        "n_labelled": int(labeled.sum()),
         "observed_lapse_rate": (
-            round(float(df.loc[labelled, "churned"].mean()), 4) if labelled.any() else None
+            round(float(df.loc[labeled, "churned"].mean()), 4) if labeled.any() else None
         ),
         "action_matched_suggestion_rate": round(float(matched.mean()), 4) if len(df) else None,
         "by_band": _group_summary(df, "band"),
@@ -261,7 +261,7 @@ def main(argv: list[str] | None = None) -> None:
     print(f"Joined {summary['n_logged']} action rows → {summary['out_csv']}")
     print(f"Summary → {summary['out_json']}")
     print(
-        f"  labelled={summary['n_labelled']}  "
+        f"  labeled={summary['n_labelled']}  "
         f"observed_lapse_rate={summary['observed_lapse_rate']}"
     )
     for row in summary["by_band"]:

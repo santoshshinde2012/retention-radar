@@ -71,7 +71,7 @@ def test_every_diagram_uses_the_shared_palette_and_github_safe_syntax():
         assert "%%{" not in block[len(INIT):], f"{where}: one directive"
         defs = dict(re.findall(r"^\s*classDef (\w+) (\S+)$", block, flags=re.M))
         if kind == "erDiagram":
-            assert not defs, f"{where}: entities take the graph colours from the init"
+            assert not defs, f"{where}: entities take the graph colors from the init"
             continue
         assert defs == CLASSDEFS, f"{where}: classDefs differ from the palette"
         used = set(re.findall(r"^\s*class \S+ (\w+)$", block, flags=re.M))

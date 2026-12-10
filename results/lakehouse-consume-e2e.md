@@ -116,8 +116,8 @@ and re-runs the lakehouse E2E on Linux).
 ## Known gaps
 
 - **Drift falls back to SMD.** The committed `models/feature_stats.json` has no `psi_bins`, so
-  `serving/drift.py` uses the standardised mean difference instead of PSI. Retrain the bundle to get
+  `serving/drift.py` uses the standardized mean difference instead of PSI. Retrain the bundle to get
   PSI bins. The consume run above does not compute drift.
-- **Synthetic metrics only.** The metrics table is the seed-42 synthetic bundle. Radar has no labelled
+- **Synthetic metrics only.** The metrics table is the seed-42 synthetic bundle. Radar has no labeled
   outcome on the lakehouse export to measure it against.
 - **Expected value is assumed.** The $837.48 uses assumed playbook effects; a holdout has to measure them.

@@ -26,7 +26,7 @@ Stack: XGBoost (Optuna-tuned) + post-hoc probability calibration (`sigmoid`) on 
 22 numeric features after ordinal `plan_tier` encoding.
 See [data-dictionary.md](data/data-dictionary.md) for dtype, ranges, and nullability.
 
-## Metrics (holdout) — from `models/metrics.json`
+## Metrics (holdout), from `models/metrics.json`
 
 Honest ladder: **Dummy(prior) → LogReg → RF → default XGB → Optuna XGB → LightGBM → CatBoost** (calibrated XGB serves). No simple-rule baseline is logged. GBDT trilogy peers: XGB / LightGBM / CatBoost.
 
@@ -43,7 +43,7 @@ Honest ladder: **Dummy(prior) → LogReg → RF → default XGB → Optuna XGB �
 
 F1 columns use a 0.5 threshold. Calibrated scores sit near the ~9% base rate and rarely reach 0.5, so the calibrated row shows F1 0; the served threshold τ is in the operating point below.
 
-### Calibration (Brier — lower is better)
+### Calibration (Brier, lower is better)
 
 | Split | Raw Brier | Calibrated Brier |
 |-------|-----------|------------------|
@@ -168,11 +168,11 @@ Committed copies live under `results/plots/` (runtime dumps in `artifacts/`).
 
 ## Limitations
 
-- Trained and evaluated on synthetic data only; there is no labelled real-world outcome.
+- Trained and evaluated on synthetic data only; there is no labeled real-world outcome.
 - One seed (42) and one split. With about 140 lapses in test, AUC differences of a few points between ladder rows are within noise.
 - Playbook effects and costs in `config.PLAYBOOKS` are assumptions, so the expected value is too.
 - Thin segments: `pro_plus` (9 lapses in 245 test rows), `ultra` (3 lapses in 58 test rows). Treat their numbers as anecdotes.
-- Drift checks fall back to the standardised mean difference: the committed `models/feature_stats.json` has no PSI bins.
+- Drift checks fall back to the standardized mean difference: the committed `models/feature_stats.json` has no PSI bins.
 - Latency is one machine's warm in-process timing, not a service SLA.
 
 ## Versioning
@@ -191,10 +191,10 @@ Pinned model libraries (`requirements.txt`): `scikit-learn==1.9.1`, `xgboost==3.
 
 ## Related reading
 
-- [architecture.md](architecture.md) — SOLID package map
+- [architecture.md](architecture.md): SOLID package map
 - [data-dictionary.md](data/data-dictionary.md)
 - [best-practices.md](guides/best-practices.md)
 - [renewal-worked-examples.md](case-study/renewal-worked-examples.md)
-- [algorithm-landscape.md](guides/algorithm-landscape.md) — what is on the ladder vs deferred
+- [algorithm-landscape.md](guides/algorithm-landscape.md): what is on the ladder vs deferred
 - [../results/benchmarks.md](../results/benchmarks.md)
 - [../results/worked-examples.md](../results/worked-examples.md)

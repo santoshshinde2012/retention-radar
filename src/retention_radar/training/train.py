@@ -137,6 +137,101 @@ def tune_optuna(X_train, y_train, X_val, y_val, n_trials: int):
     return best, study
 
 
+# (metrics key, label printed in the training log). Adding a baseline to
+# ``run_baselines`` means adding one row here; ``main`` does not change.
+BASELINE_REPORT = (
+    ("dummy", "Dummy  "),
+    ("logreg", "LogReg "),
+    ("rf", "RF     "),
+    ("lgbm", "LightGBM"),
+    ("catboost", "CatBoost"),
+)
+
+
+def baseline_report_lines(baseline_metrics: dict) -> list[str]:
+    """One log line per honest baseline (validation AUC and F1)."""
+    lines = []
+    for key, label in BASELINE_REPORT:
+        m = baseline_metrics[f"{key}_val"]
+        lines.append(f"  {label} val AUC={m['roc_auc']:.4f} F1={m['f1']:.4f}")
+    return lines
+
+
+def print_baseline_report(baseline_metrics: dict) -> None:
+    for line in baseline_report_lines(baseline_metrics):
+        print(line)
+
+
+def save_model_artifacts(model, best_params: dict, calibrator, X_train) -> None:
+    """Write the model bundle, calibrator, feature names and drift reference stats."""
+    payload = {
+        "model": model,
+        "feature_names": list(config.MODEL_FEATURE_COLUMNS),
+        "best_params": best_params,
+        "random_seed": config.RANDOM_SEED,
+        "calibrated": True,
+        "calibration_method": config.CALIBRATION_METHOD,
+    }
+    joblib.dump(payload, config.MODEL_PATH)
+    print(f"Saved model → {config.MODEL_PATH}")
+
+    cal_path = save_calibrator(calibrator)
+    print(f"Saved calibrator → {cal_path}")
+
+    with open(config.FEATURE_NAMES_PATH, "w", encoding="utf-8") as f:
+        json.dump(list(config.MODEL_FEATURE_COLUMNS), f, indent=2)
+
+    feature_stats = compute_feature_stats(X_train)
+    with open(config.FEATURE_STATS_PATH, "w", encoding="utf-8") as f:
+        json.dump(feature_stats, f, indent=2)
+    print(f"Saved feature stats → {config.FEATURE_STATS_PATH}")
+
+
+def build_metrics(
+    baseline_metrics: dict,
+    *,
+    xgb_default: tuple[dict, dict],
+    tuned: tuple[dict, dict],
+    calibrated: tuple[dict, dict],
+    brier_scores: dict,
+    best_value: float,
+    best_params: dict,
+    n_trials: int,
+    splits: tuple,
+    churn_rate_train: float,
+) -> dict:
+    """Assemble ``metrics.json`` from the stage results (pure, no I/O)."""
+    metrics: dict = {}
+    for key, _ in BASELINE_REPORT:
+        metrics[f"{key}_val"] = baseline_metrics[f"{key}_val"]
+        metrics[f"{key}_test"] = baseline_metrics[f"{key}_test"]
+    X_train, X_val, X_test = splits
+    metrics.update(
+        {
+            "baseline_val": xgb_default[0],
+            "xgb_default_val": xgb_default[0],
+            "xgb_default_test": xgb_default[1],
+            "tuned_val": tuned[0],
+            "tuned_test": tuned[1],
+            "calibrated_val": calibrated[0],
+            "calibrated_test": calibrated[1],
+            **brier_scores,
+            "calibration_method": config.CALIBRATION_METHOD,
+            "calibrated": True,
+            "best_optuna_auc": best_value,
+            "n_trials": n_trials,
+            "n_train": int(len(X_train)),
+            "n_val": int(len(X_val)),
+            "n_test": int(len(X_test)),
+            "churn_rate_train": churn_rate_train,
+            "feature_names": list(config.MODEL_FEATURE_COLUMNS),
+            "best_params": best_params,
+            "random_seed": config.RANDOM_SEED,
+        }
+    )
+    return metrics
+
+
 def main(n_trials: int | None = None) -> None:
     if n_trials is None:
         n_trials = int(os.environ.get("N_OPTUNA_TRIALS", config.N_OPTUNA_TRIALS))
@@ -147,32 +242,13 @@ def main(n_trials: int | None = None) -> None:
     X, y = prepare_xy(df)
     X_train, X_val, X_test, y_train, y_val, y_test = stratified_train_val_test(X, y)
     print(
-        f"Split sizes — train={len(X_train)} val={len(X_val)} test={len(X_test)} "
+        f"Split sizes: train={len(X_train)} val={len(X_val)} test={len(X_test)} "
         f"churn_train={y_train.mean():.3f}"
     )
 
     print("Honest baselines (Dummy + LogReg + RF + LightGBM + CatBoost)...")
     base = run_baselines(X_train, y_train, X_val, y_val, X_test, y_test)
-    print(
-        f"  Dummy   val AUC={base['metrics']['dummy_val']['roc_auc']:.4f} "
-        f"F1={base['metrics']['dummy_val']['f1']:.4f}"
-    )
-    print(
-        f"  LogReg  val AUC={base['metrics']['logreg_val']['roc_auc']:.4f} "
-        f"F1={base['metrics']['logreg_val']['f1']:.4f}"
-    )
-    print(
-        f"  RF      val AUC={base['metrics']['rf_val']['roc_auc']:.4f} "
-        f"F1={base['metrics']['rf_val']['f1']:.4f}"
-    )
-    print(
-        f"  LightGBM val AUC={base['metrics']['lgbm_val']['roc_auc']:.4f} "
-        f"F1={base['metrics']['lgbm_val']['f1']:.4f}"
-    )
-    print(
-        f"  CatBoost val AUC={base['metrics']['catboost_val']['roc_auc']:.4f} "
-        f"F1={base['metrics']['catboost_val']['f1']:.4f}"
-    )
+    print_baseline_report(base["metrics"])
 
     print("Training default XGBoost (tree baseline)...")
     xgb_default = train_xgb_baseline(X_train, y_train, X_val, y_val)
@@ -211,62 +287,25 @@ def main(n_trials: int | None = None) -> None:
         f"(lower is better)"
     )
 
-    payload = {
-        "model": best_model,
-        "feature_names": list(config.MODEL_FEATURE_COLUMNS),
-        "best_params": study.best_params,
-        "random_seed": config.RANDOM_SEED,
-        "calibrated": True,
-        "calibration_method": config.CALIBRATION_METHOD,
-    }
-    joblib.dump(payload, config.MODEL_PATH)
-    print(f"Saved model → {config.MODEL_PATH}")
+    save_model_artifacts(best_model, study.best_params, calibrator, X_train)
 
-    cal_path = save_calibrator(calibrator)
-    print(f"Saved calibrator → {cal_path}")
-
-    with open(config.FEATURE_NAMES_PATH, "w", encoding="utf-8") as f:
-        json.dump(list(config.MODEL_FEATURE_COLUMNS), f, indent=2)
-
-    feature_stats = compute_feature_stats(X_train)
-    with open(config.FEATURE_STATS_PATH, "w", encoding="utf-8") as f:
-        json.dump(feature_stats, f, indent=2)
-    print(f"Saved feature stats → {config.FEATURE_STATS_PATH}")
-
-    metrics = {
-        "dummy_val": base["metrics"]["dummy_val"],
-        "dummy_test": base["metrics"]["dummy_test"],
-        "logreg_val": base["metrics"]["logreg_val"],
-        "logreg_test": base["metrics"]["logreg_test"],
-        "rf_val": base["metrics"]["rf_val"],
-        "rf_test": base["metrics"]["rf_test"],
-        "lgbm_val": base["metrics"]["lgbm_val"],
-        "lgbm_test": base["metrics"]["lgbm_test"],
-        "catboost_val": base["metrics"]["catboost_val"],
-        "catboost_test": base["metrics"]["catboost_test"],
-        "baseline_val": xgb_default_val,
-        "xgb_default_val": xgb_default_val,
-        "xgb_default_test": xgb_default_test,
-        "tuned_val": tuned_val,
-        "tuned_test": tuned_test,
-        "calibrated_val": cal_val_metrics,
-        "calibrated_test": cal_test_metrics,
-        "brier_raw_val": brier_raw_val,
-        "brier_raw_test": brier_raw_test,
-        "brier_calibrated_val": brier_cal_val,
-        "brier_calibrated_test": brier_cal_test,
-        "calibration_method": config.CALIBRATION_METHOD,
-        "calibrated": True,
-        "best_optuna_auc": float(study.best_value),
-        "n_trials": n_trials,
-        "n_train": int(len(X_train)),
-        "n_val": int(len(X_val)),
-        "n_test": int(len(X_test)),
-        "churn_rate_train": float(y_train.mean()),
-        "feature_names": list(config.MODEL_FEATURE_COLUMNS),
-        "best_params": study.best_params,
-        "random_seed": config.RANDOM_SEED,
-    }
+    metrics = build_metrics(
+        base["metrics"],
+        xgb_default=(xgb_default_val, xgb_default_test),
+        tuned=(tuned_val, tuned_test),
+        calibrated=(cal_val_metrics, cal_test_metrics),
+        brier_scores={
+            "brier_raw_val": brier_raw_val,
+            "brier_raw_test": brier_raw_test,
+            "brier_calibrated_val": brier_cal_val,
+            "brier_calibrated_test": brier_cal_test,
+        },
+        best_value=float(study.best_value),
+        best_params=study.best_params,
+        n_trials=n_trials,
+        splits=(X_train, X_val, X_test),
+        churn_rate_train=float(y_train.mean()),
+    )
     with open(config.METRICS_PATH, "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2)
     print(f"Saved metrics → {config.METRICS_PATH}")

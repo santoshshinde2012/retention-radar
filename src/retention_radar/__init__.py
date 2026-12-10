@@ -1,4 +1,4 @@
-"""Retention Radar — FOSS AI-platform churn ranking (synthetic data, HITL)."""
+"""Retention Radar: FOSS AI-platform churn ranking (synthetic data, HITL)."""
 
 __version__ = "0.1.0"
 

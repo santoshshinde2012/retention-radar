@@ -1,7 +1,7 @@
 """Educational segment metrics by plan_tier (NOT a protected-class fairness audit).
 
 Reports precision / recall / AUC on the holdout test set sliced by ``plan_tier``.
-This is a **product-segment diagnostic** for teaching — plan tier is a commercial
+This is a **product-segment diagnostic** for teaching: plan tier is a commercial
 attribute, not a protected class. Do not treat these numbers as a formal fairness
 or disparate-impact audit.
 """

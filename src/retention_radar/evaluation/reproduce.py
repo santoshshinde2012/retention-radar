@@ -122,7 +122,7 @@ def main(argv: list[str] | None = None) -> int:
     art = Path(args.artifact_dir)
     cand_path = art / "metrics.json"
     if not cand_path.exists():
-        print(f"missing {cand_path} — run the retrain first (make reproduce)", file=sys.stderr)
+        print(f"missing {cand_path}; run the retrain first (make reproduce)", file=sys.stderr)
         return 2
 
     versions = installed_versions()
